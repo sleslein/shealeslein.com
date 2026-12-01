@@ -12,6 +12,7 @@ const filterPlatform     = Astro.url.searchParams.get('platform')      || '';
 const filterFormat       = Astro.url.searchParams.get('format')        || '';
 const filterMyRace       = Astro.url.searchParams.get('my_race')       || '';
 const filterOpponentRace = Astro.url.searchParams.get('opponent_race') || '';
+const filterCoach        = (Astro.url.searchParams.get('coach')        || '').trim();
 
 // Build platform -> sorted formats map for both server-side filtering and client-side JS
 const formatsByPlatform: Record<string, string[]> = {};
@@ -25,17 +26,32 @@ const allFormats    = [...new Set(allGames.map(g => g.format))].sort();
 const activeFormats = filterPlatform ? (formatsByPlatform[filterPlatform] ?? []) : allFormats;
 const resolvedFormat = filterPlatform && !activeFormats.includes(filterFormat) ? '' : filterFormat;
 
+// A coach name typed into the search box matches on substring, but an exact
+// name (as produced by clicking a coach in the table) narrows to just that coach.
+const coachNames   = [...new Set(allGames.map(g => g.opponent_name))].sort();
+const coachQuery   = filterCoach.toLowerCase();
+const isExactCoach = coachNames.some(n => n.toLowerCase() === coachQuery);
+const matchesCoach = (name: string) =>
+  isExactCoach ? name.toLowerCase() === coachQuery : name.toLowerCase().includes(coachQuery);
+
 const games = allGames.filter(g => {
   if (filterPlatform     && g.platform      !== filterPlatform)     return false;
   if (resolvedFormat     && g.format        !== resolvedFormat)     return false;
   if (filterMyRace       && g.my_race       !== filterMyRace)       return false;
   if (filterOpponentRace && g.opponent_race !== filterOpponentRace) return false;
+  if (filterCoach        && !matchesCoach(g.opponent_name))         return false;
   return true;
 });
 
 const uniquePlatforms     = [...new Set(allGames.map(g => g.platform))].sort();
 const uniqueMyRaces       = [...new Set(allGames.map(g => g.my_race))].sort();
 const uniqueOpponentRaces = [...new Set(allGames.map(g => g.opponent_race))].sort();
+
+// Show "Record vs <coach>" (with the stored casing) only once it's a single coach.
+const matchedCoaches = [...new Set(games.map(g => g.opponent_name))];
+const recordHeading  = filterCoach && matchedCoaches.length === 1
+  ? `Record vs ${matchedCoaches[0]}`
+  : 'Record';
 
 const overall = { w: 0, l: 0, d: 0 };
 const myRaceMap  = new Map<string, { w: number; l: number; d: number }>();
@@ -71,7 +87,9 @@ const totalPages = Math.max(1, Math.ceil(games.length / PAGE_SIZE));
 const page = Math.min(Math.max(1, Number(Astro.url.searchParams.get('page')) || 1), totalPages);
 const pagedGames = games.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-const hasFilters = !!(filterPlatform || resolvedFormat || filterMyRace || filterOpponentRace);
+const hasFilters = !!(
+  filterPlatform || resolvedFormat || filterMyRace || filterOpponentRace || filterCoach
+);
 
 function pageUrl(p: number) {
   const params = new URLSearchParams();
@@ -79,6 +97,7 @@ function pageUrl(p: number) {
   if (resolvedFormat)     params.set('format',        resolvedFormat);
   if (filterMyRace)       params.set('my_race',       filterMyRace);
   if (filterOpponentRace) params.set('opponent_race', filterOpponentRace);
+  if (filterCoach)        params.set('coach',         filterCoach);
   params.set('page', String(p));
   return `?${params.toString()}`;
 }
@@ -123,10 +142,24 @@ function pageUrl(p: number) {
         ))}
       </select>
     </label>
+    <label>
+      Coach
+      <input
+        type="search"
+        name="coach"
+        list="coach-options"
+        value={filterCoach}
+        placeholder="Search coaches"
+        autocomplete="off"
+      />
+    </label>
+    <datalist id="coach-options">
+      {coachNames.map(n => <option value={n}></option>)}
+    </datalist>
     <button type="submit">Filter</button>
     {hasFilters && <a href="/blood-bowl">Clear</a>}
   </form>
-  <StatsCard overall={overall} byMyRace={byMyRace} byRace={byRace} />
+  <StatsCard heading={recordHeading} overall={overall} byMyRace={byMyRace} byRace={byRace} />
   <h2>Games</h2>
   <p><a href="/blood-bowl/add">+ Add game</a></p>
   <GameTable games={pagedGames} />
@@ -172,6 +205,11 @@ function pageUrl(p: number) {
     flex-direction: column;
     font-size: 0.8rem;
     gap: 0.25rem;
+  }
+  .filters input[type='search'] {
+    font: inherit;
+    font-size: 1rem;
+    padding: 0.1rem 0.25rem;
   }
   .pagination {
     display: flex;

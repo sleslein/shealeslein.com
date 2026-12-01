@@ -45,7 +45,7 @@ test("edit a game", async ({ page }) => {
   await addGame(page, name);
 
   const row = page.getByRole("table", { name: "Games" }).getByRole("row").filter({ hasText: name });
-  await row.getByRole("link", { name: "Edit" }).click();
+  await row.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(/\/blood-bowl\/edit/);
 
   await page.getByLabel("Opponent name").fill(editedName);
@@ -62,7 +62,7 @@ test("delete a game", async ({ page }) => {
   await addGame(page, name);
 
   const row = page.getByRole("table", { name: "Games" }).getByRole("row").filter({ hasText: name });
-  await row.getByRole("link", { name: "Delete" }).click();
+  await row.getByRole("link", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/blood-bowl\/delete/);
 
   await page.getByLabel("Password").fill(PASSWORD);
@@ -180,6 +180,69 @@ test("filters are preserved in pagination links", async ({ page }) => {
   await page.getByRole("button", { name: "Filter" }).click();
   const nextHref = await page.getByRole("link", { name: /Next/ }).getAttribute("href");
   expect(nextHref).toContain("platform=Blood+Bowl+3");
+});
+
+// --- Coach filter ---
+
+test("coach search box narrows results to that coach", async ({ page }) => {
+  await page.goto("/blood-bowl");
+  await page.getByLabel("Coach").fill("Dwarf Game");
+  await page.getByRole("button", { name: "Filter" }).click();
+  const table = page.getByRole("table", { name: "Games" });
+  await expect(table).toContainText("Dwarf Game");
+  await expect(table).not.toContainText("Skaven Game");
+});
+
+test("partial coach search matches every coach containing the text", async ({ page }) => {
+  await page.goto("/blood-bowl");
+  await page.getByLabel("Coach").fill("BB3 Extra");
+  await page.getByRole("button", { name: "Filter" }).click();
+  const rows = page.getByRole("table", { name: "Games" }).getByRole("row");
+  await expect(rows).toHaveCount(6); // 1 header + BB3 Extra 1-5
+});
+
+test("coach names are offered as autocomplete options", async ({ page }) => {
+  await page.goto("/blood-bowl");
+  const values = await page
+    .locator("#coach-options option")
+    .evaluateAll((opts) => opts.map((o) => (o as HTMLOptionElement).value));
+  expect(values).toContain("Dwarf Game");
+  expect(values).toContain("Skaven Game");
+});
+
+test("clicking a coach in the table filters down to that coach only", async ({ page }) => {
+  await page.goto("/blood-bowl");
+  await page
+    .getByRole("table", { name: "Games" })
+    .getByRole("link", { name: "Skaven Game" })
+    .click();
+  await expect(page).toHaveURL(/coach=Skaven%20Game/);
+  const rows = page.getByRole("table", { name: "Games" }).getByRole("row");
+  await expect(rows).toHaveCount(2); // 1 header + 1 game
+});
+
+test("clicking a coach drops the other active filters", async ({ page }) => {
+  await page.goto("/blood-bowl?platform=Fumbbl");
+  await page
+    .getByRole("table", { name: "Games" })
+    .getByRole("link", { name: "Fumbbl Game" })
+    .click();
+  await expect(page).not.toHaveURL(/platform=/);
+  await expect(page.getByLabel("Platform")).toHaveValue("");
+});
+
+test("record heading names the coach when one coach is in view", async ({ page }) => {
+  await page.goto("/blood-bowl?coach=Skaven%20Game");
+  await expect(page.getByRole("heading", { name: "Record vs Skaven Game" })).toBeVisible();
+});
+
+test("coach filter is preserved in pagination links", async ({ page }) => {
+  // Every seeded coach name contains "a", so the partial match spans both pages
+  await page.goto("/blood-bowl");
+  await page.getByLabel("Coach").fill("a");
+  await page.getByRole("button", { name: "Filter" }).click();
+  const nextHref = await page.getByRole("link", { name: /Next/ }).getAttribute("href");
+  expect(nextHref).toContain("coach=a");
 });
 
 // --- Format options scoped to platform ---
