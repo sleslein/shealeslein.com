@@ -30,7 +30,13 @@ const { games } = Astro.props;
       {games.map(g => (
         <tr>
           <td>{g.date}</td>
-          <td>{g.opponent_name}</td>
+          <td>
+            <a
+              href={`/blood-bowl?coach=${encodeURIComponent(g.opponent_name)}`}
+              class="coach-link"
+              title={`Show only games against ${g.opponent_name}`}
+            >{g.opponent_name}</a>
+          </td>
           <td>{g.my_race}</td>
           <td>{g.opponent_race}</td>
           <td class={g.result === 'W' ? 'w' : g.result === 'L' ? 'l' : 'd'}>

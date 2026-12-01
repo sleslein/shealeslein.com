@@ -10,9 +10,10 @@ interface Props {
   overall: { w: number; l: number; d: number };
   byMyRace: RaceRecord[];
   byRace: RaceRecord[];
+  heading?: string;
 }
 
-const { overall, byMyRace, byRace } = Astro.props;
+const { overall, byMyRace, byRace, heading = "Record" } = Astro.props;
 
 function raceWinRate(r: RaceRecord) {
   const total = r.w + r.d + r.l;
@@ -37,7 +38,7 @@ const overallWinRateClass = winRateClass(winRateValue);
 ---
 
 <div class="stats-card">
-  <h2>Record</h2>
+  <h2>{heading}</h2>
   <div class="overall">
     <span class="w">{overall.w}W</span>
     <span class="sep">/</span>
