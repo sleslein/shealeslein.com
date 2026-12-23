@@ -252,7 +252,24 @@ test("selecting a platform updates format options to match", async ({ page }) =>
   await page.getByLabel("Platform").selectOption("tabletop");
   const labels = await page.getByLabel("Format").locator("option").allTextContents();
   expect(labels).toContain("tournament");
-  expect(labels).not.toContain("ladder"); // ladder is BB3/Fumbbl only
+  expect(labels).not.toContain("ladder"); // ladder is BB3/Fumbbl/WHBB only
+});
+
+test("add form: WHBB offers the BB3 formats plus rumble", async ({ page }) => {
+  await page.goto("/blood-bowl/add");
+  await page.getByLabel("Platform").selectOption({ label: "WHBB" });
+  const labels = await page.getByLabel("Format").locator("option").allTextContents();
+  for (const f of ["league", "ladder", "resurrection", "community event", "friendly", "rumble"]) {
+    expect(labels).toContain(f);
+  }
+  expect(labels).not.toContain("tournament");
+});
+
+test("add form: rumble is only offered for WHBB", async ({ page }) => {
+  await page.goto("/blood-bowl/add");
+  await page.getByLabel("Platform").selectOption({ label: "Blood Bowl 3" });
+  const labels = await page.getByLabel("Format").locator("option").allTextContents();
+  expect(labels).not.toContain("rumble");
 });
 
 test("format dropdown shows all options when no platform is selected", async ({ page }) => {

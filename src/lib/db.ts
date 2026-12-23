@@ -88,7 +88,7 @@ export function getDb(): Database.Database {
   }
 
   const insertPlatform = db.prepare(`INSERT OR IGNORE INTO platforms (name) VALUES (?)`);
-  for (const name of ["Blood Bowl 3", "Fumbbl", "tabletop"]) {
+  for (const name of ["Blood Bowl 3", "Fumbbl", "tabletop", "WHBB"]) {
     insertPlatform.run(name);
   }
 
@@ -98,6 +98,7 @@ export function getDb(): Database.Database {
   const bb3Id = getPlatformId.get("Blood Bowl 3")!.id;
   const fumbbId = getPlatformId.get("Fumbbl")!.id;
   const tabletopId = getPlatformId.get("tabletop")!.id;
+  const whbbId = getPlatformId.get("WHBB")!.id;
 
   const insertFormat = db.prepare(
     `INSERT OR IGNORE INTO formats (name, platform_id) VALUES (?, ?)`,
@@ -116,6 +117,12 @@ export function getDb(): Database.Database {
     ["league", tabletopId],
     ["tournament", tabletopId],
     ["friendly", tabletopId],
+    ["league", whbbId],
+    ["ladder", whbbId],
+    ["resurrection", whbbId],
+    ["community event", whbbId],
+    ["friendly", whbbId],
+    ["rumble", whbbId],
   ] as [string, number][]) {
     insertFormat.run(name, platform_id);
   }

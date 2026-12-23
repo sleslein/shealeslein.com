@@ -43,7 +43,7 @@ for (const name of teams) {
 console.log(`Seeded ${teams.length} teams`);
 
 // Platforms
-const platforms = ["Blood Bowl 3", "Fumbbl", "tabletop"];
+const platforms = ["Blood Bowl 3", "Fumbbl", "tabletop", "WHBB"];
 const insertPlatform = db.prepare(`INSERT OR IGNORE INTO platforms (name) VALUES (?)`);
 for (const name of platforms) {
   insertPlatform.run(name);
@@ -60,6 +60,8 @@ const fumbbId = (
 const tabletopId = (
   db.prepare(`SELECT id FROM platforms WHERE name = 'tabletop'`).get() as { id: number }
 ).id;
+const whbbId = (db.prepare(`SELECT id FROM platforms WHERE name = 'WHBB'`).get() as { id: number })
+  .id;
 
 const formats: { name: string; platform_id: number }[] = [
   { name: "league", platform_id: bb3Id },
@@ -75,6 +77,12 @@ const formats: { name: string; platform_id: number }[] = [
   { name: "league", platform_id: tabletopId },
   { name: "tournament", platform_id: tabletopId },
   { name: "friendly", platform_id: tabletopId },
+  { name: "league", platform_id: whbbId },
+  { name: "ladder", platform_id: whbbId },
+  { name: "resurrection", platform_id: whbbId },
+  { name: "community event", platform_id: whbbId },
+  { name: "friendly", platform_id: whbbId },
+  { name: "rumble", platform_id: whbbId },
 ];
 
 const insertFormat = db.prepare(`INSERT OR IGNORE INTO formats (name, platform_id) VALUES (?, ?)`);
